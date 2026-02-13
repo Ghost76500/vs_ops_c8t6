@@ -4,6 +4,7 @@
 #include "CAN_receive.h"
 #include "cycle_task.h"
 #include "bsp_encoder.h"
+#include "chassis_solution.h"
 
 void ops_send_data(void)
 {
@@ -15,10 +16,13 @@ void ops_send_data(void)
 
     // 通过结构体访问 yaw：chassis_state.angle_rad.yaw
     // 将yaw弧度转换为int16_t类型，假设范围是-3.14159到3.14159弧度
-    int16_t yaw_int = (int16_t)(chassis_state.angle_rad.yaw * 10000); // 放大10000倍以保留四位小数
+    //int16_t yaw_int = (int16_t)(chassis_state.angle_rad.yaw * 10000); // 放大10000倍以保留四位小数
+    int16_t yaw_int = (int16_t)(chassis_get_yaw() * 10000); // 放大10000倍以保留四位小数
 
-    int16_t distance_y = -(wheel_get_distance(1) * 1000);  // 转换为毫米
-    int16_t distance_x = (wheel_get_distance(2) * 1000); //
+    //int16_t distance_y = (wheel_get_distance(1) * 1000);  // 转换为毫米
+    //int16_t distance_x = (wheel_get_distance(2) * 1000); //
+    int16_t distance_y = (int16_t)(chassis_get_world_y() * 1000);  // 转换为毫米
+    int16_t distance_x = (int16_t)(chassis_get_world_x() * 1000); // 转换为毫米
 
     // 准备CAN数据
     send_data[0] = (uint8_t)((yaw_int >> 8) & 0xFF); // 高字节

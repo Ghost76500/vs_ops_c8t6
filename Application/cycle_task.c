@@ -10,6 +10,7 @@ uint8_t flag_chassis_task_40ms = 0;
 volatile uint8_t raw_read_flag = 0;
 volatile uint8_t bmi088_data_send_flag = 0;
 volatile uint8_t ops_send_data_flag = 0;
+volatile uint8_t chassis_solution_update_flag = 0;
 
 static void cycle_task_20ms(void);
 static void cycle_task_40ms(void);
@@ -54,7 +55,7 @@ static void cycle_task_20ms(void)
     raw_read_flag = 1;
     encoder_update_all();
     ops_send_data_flag = 1;
-
+    chassis_solution_update_flag = 1;
 }
 
 /* 中断调度周期任务

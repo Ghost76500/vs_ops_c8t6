@@ -87,7 +87,7 @@ static void Key_Execute_Action(Key_ID_t key_id)
 
         case KEY_ID_1:
         HAL_Delay(500);
-        Mahony_SetYaw(0);
+        BMI088_SetYawRad(0);
 
 
             break;

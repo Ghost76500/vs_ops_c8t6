@@ -40,6 +40,7 @@
 #include "test_task.h"
 #include "CAN_transmit.h"
 #include "bsp_led.h"
+#include "chassis_solution.h"
 
 /* USER CODE END Includes */
 
@@ -122,7 +123,7 @@ int main(void)
   can_filter_init();
   //HAL_GPIO_WritePin(GPIOA, GPIO_PIN_0, GPIO_PIN_SET); //  LED
   bsp_encoder_init(); // 初始化编码器
-  
+  chassis_solution_init();
   
   // 1. 初始化 BMI088 (传入 SPI 句柄, 比如 &hspi1)
   if (BMI088_Init(&hspi1) != 0) {
@@ -161,6 +162,7 @@ int main(void)
 			raw_read_flag = 0; // 清除标志位
 
 		}
+    chassis_solution_periodic_update(); // 20ms更新底盘位姿解算
     ops_send_data_t(); // 20ms发送一次数据，yaw, distance_x, distance_y
     Key_Handle_Loop();
 
