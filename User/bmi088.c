@@ -1,5 +1,4 @@
 #include "bmi088.h"
-#include <math.h>
 #include "spi.h"
 #include "MahonyAHRS.h"
 

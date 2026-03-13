@@ -1,5 +1,5 @@
 #include "chassis_solution.h"
-#include <math.h>
+#include "arm_math.h"
 #include "cycle_task.h"
 
 /*-----------------------------------私有变量-----------------------------------*/
@@ -95,8 +95,8 @@ void chassis_solution_update(void)
     // 7. 将机体坐标系下的位移转换到世界坐标系
     // 使用中点角度进行坐标转换，提高精度
     float mid_yaw = chassis_pose.last_yaw + chassis_pose.delta_yaw * 0.5f;
-    float cos_yaw = cosf(mid_yaw);
-    float sin_yaw = sinf(mid_yaw);
+    float cos_yaw = arm_cos_f32(mid_yaw);
+    float sin_yaw = arm_sin_f32(mid_yaw);
     
     // 旋转矩阵变换: 机体坐标 -> 世界坐标
     // | world_x |   | cos(θ)  -sin(θ) |   | body_x |
@@ -178,13 +178,17 @@ float chassis_get_yaw(void)
 
 /**
  * @brief  周期调用chassis_solution_update();
+ * @note   测量方法: 用示波器探针接 PA2 (GND 接板子 GND)
+ *         函数执行期间 PA2 拉高, 结束后拉低, 高电平脉宽即为耗时
  */
 void chassis_solution_periodic_update(void)
 {
-    if (chassis_solution_update_flag == 0)
+    if (chassis_solution_update_flag)
     {
-        return;
+        chassis_solution_update_flag = 0; // 清除标志位
+
+        //GPIOA->BSRR = GPIO_PIN_2;     // PA2 拉高 —— 开始计时
+        chassis_solution_update();
+        //GPIOA->BRR  = GPIO_PIN_2;     // PA2 拉低 —— 结束计时
     }
-    chassis_solution_update_flag = 0; // 清除标志位
-    chassis_solution_update();
 }

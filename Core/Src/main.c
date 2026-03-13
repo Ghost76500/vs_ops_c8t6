@@ -83,10 +83,10 @@ void uart_send_data(UART_HandleTypeDef *huart)
 
       // 串口输出姿态和底盘世界坐标数据
       int send_len = snprintf((char*)send_data, sizeof(send_data),
-        "Yaw: %.3f, Pitch: %.3f, Roll: %.3f,  X: %.3f, Y: %.3f\r\n",
+        "Yaw:%.3f,%.3f,%.3f\r\n",
         car_angle.yaw, 
-        car_angle.pitch, 
-        car_angle.roll,
+        //car_angle.pitch, 
+        //car_angle.roll,
         chassis_get_world_x(), 
         chassis_get_world_y());
 
@@ -130,7 +130,6 @@ int main(void)
   MX_CAN_Init();
   MX_SPI1_Init();
   MX_USART1_UART_Init();
-  MX_USART2_UART_Init();
   MX_I2C1_Init();
   MX_TIM4_Init();
   MX_TIM2_Init();

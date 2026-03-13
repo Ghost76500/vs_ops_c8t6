@@ -16,7 +16,7 @@ static void cycle_task_20ms(void);
 static void cycle_task_40ms(void);
 static void cycle_task_100ms(void);
 static void cycle_task_2ms(void);
-static void cycle_task_10ms(void);
+static void cycle_task_5ms(void);
 
 /* 中断调度周期任务
  * TIM7 1ms  1khz
@@ -24,36 +24,35 @@ static void cycle_task_10ms(void);
  */
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
-    if (htim->Instance == TIM4) // 如果是 TIM4 触发的中断
+    if (htim->Instance == TIM4)
     {
-        //HAL_GPIO_WritePin(GPIOB, GPIO_PIN_2, GPIO_PIN_SET); 
-        // 在这里添加 TIM4 的中断处理代码
+        //GPIOA->BSRR = GPIO_PIN_2;
         Key_Scan_1ms(); // 按键扫描函数，每1ms调用一次
         cycle_task_20ms(); // 调用20ms周期任务
         cycle_task_40ms(); // 调用40ms周期任务
         cycle_task_100ms(); // 调用100ms周期任务
         cycle_task_2ms(); // 调用2ms周期任务
-        cycle_task_10ms(); // 调用10ms周期任务
-        //HAL_GPIO_WritePin(GPIOB, GPIO_PIN_2, GPIO_PIN_RESET);
+        cycle_task_5ms(); // 调用5ms周期任务
+        //GPIOA->BRR  = GPIO_PIN_2;
     }
 }
 
 /* 中断调度周期任务
- * 10ms任务
+ * 5ms任务
  * 
- */ 
-static void cycle_task_10ms(void)
-{   
-    static uint8_t counter_10ms = 0;
-    counter_10ms++;
-    if (counter_10ms >= 10) // 10ms 到达
+ */
+static void cycle_task_5ms(void)
+{
+    static uint8_t counter_5ms = 0;
+    counter_5ms++;
+    if (counter_5ms >= 5) // 5ms 到达
     {
-        counter_10ms = 0;
+        counter_5ms = 0;
     } else {
-        return; // 未到10ms，直接返回
+        return; // 未到5ms，直接返回
     }
 
-    /*---------在这里添加10ms周期任务的代码---------*/
+    /*---------在这里添加5ms周期任务的代码---------*/
     encoder_update_all();
     chassis_solution_update_flag = 1;
 }
@@ -137,7 +136,9 @@ void cycle_task_2ms(void)
     }
 
     /*---------在这里添加2ms周期任务的代码---------*/
+    //GPIOA->BSRR = GPIO_PIN_3;  // PA3 拉高 —— 开始计时
     BMI088_Data_Update();
+    //GPIOA->BRR  = GPIO_PIN_3;  // PA3 拉低 —— 结束计时
     
     
 }
