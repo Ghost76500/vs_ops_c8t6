@@ -76,7 +76,25 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+void uart_send_data(UART_HandleTypeDef *huart)
+{
+  // 获取欧拉角
+      Mahony_GetEulerAngleRad(&car_angle);
 
+      // 串口输出姿态和底盘世界坐标数据
+      int send_len = snprintf((char*)send_data, sizeof(send_data),
+        "Yaw: %.3f, Pitch: %.3f, Roll: %.3f,  X: %.3f, Y: %.3f\r\n",
+        car_angle.yaw, 
+        car_angle.pitch, 
+        car_angle.roll,
+        chassis_get_world_x(), 
+        chassis_get_world_y());
+
+      if (send_len > 0)
+      {
+        HAL_UART_Transmit_DMA(huart, send_data, (uint16_t)send_len);
+      }
+}
 /* USER CODE END 0 */
 
 /**
@@ -150,19 +168,11 @@ int main(void)
   while (1)
   {
     if (raw_read_flag){
-
-      // 获取欧拉角
-      Mahony_GetEulerAngleRad(&car_angle);
-      
-      // car_angle.yaw 是车头朝向
-      sprintf((char*)send_data, "Yaw: %.3f, Pitch: %.3f, Roll: %.3f\r\n", 
-              car_angle.yaw, car_angle.pitch, car_angle.roll);
-      HAL_UART_Transmit_DMA(&huart1, send_data, strlen((char*)send_data));
-
-			raw_read_flag = 0; // 清除标志位
-
+      raw_read_flag = 0; // 清除标志位
+      uart_send_data(&huart1);
 		}
-    chassis_solution_periodic_update(); // 20ms更新底盘位姿解算
+
+    chassis_solution_periodic_update(); // 10ms更新底盘位姿解算
     ops_send_data_t(); // 20ms发送一次数据，yaw, distance_x, distance_y
     Key_Handle_Loop();
 

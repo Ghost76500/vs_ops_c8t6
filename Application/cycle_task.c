@@ -16,6 +16,7 @@ static void cycle_task_20ms(void);
 static void cycle_task_40ms(void);
 static void cycle_task_100ms(void);
 static void cycle_task_2ms(void);
+static void cycle_task_10ms(void);
 
 /* 中断调度周期任务
  * TIM7 1ms  1khz
@@ -32,8 +33,29 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
         cycle_task_40ms(); // 调用40ms周期任务
         cycle_task_100ms(); // 调用100ms周期任务
         cycle_task_2ms(); // 调用2ms周期任务
+        cycle_task_10ms(); // 调用10ms周期任务
         //HAL_GPIO_WritePin(GPIOB, GPIO_PIN_2, GPIO_PIN_RESET);
     }
+}
+
+/* 中断调度周期任务
+ * 10ms任务
+ * 
+ */ 
+static void cycle_task_10ms(void)
+{   
+    static uint8_t counter_10ms = 0;
+    counter_10ms++;
+    if (counter_10ms >= 10) // 10ms 到达
+    {
+        counter_10ms = 0;
+    } else {
+        return; // 未到10ms，直接返回
+    }
+
+    /*---------在这里添加10ms周期任务的代码---------*/
+    encoder_update_all();
+    chassis_solution_update_flag = 1;
 }
 
 /* 中断调度周期任务
@@ -52,10 +74,9 @@ static void cycle_task_20ms(void)
     }
 
     /*---------在这里添加20ms周期任务的代码---------*/
-    raw_read_flag = 1;
-    encoder_update_all();
+    
     ops_send_data_flag = 1;
-    chassis_solution_update_flag = 1;
+    raw_read_flag = 1;
 }
 
 /* 中断调度周期任务
@@ -74,7 +95,7 @@ static void cycle_task_20ms(void)
      }
 
      /*---------在这里添加40ms周期任务的代码---------*/
-     bmi088_data_send_flag = 1;
+     //bmi088_data_send_flag = 1; // yaw轴测试用
      
  }
 

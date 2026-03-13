@@ -1,8 +1,5 @@
 {
-    "cmake.cmakePath": "cube-cmake",
-    "cmake.configureArgs": [
-        "-DCMAKE_COMMAND=cube-cmake"
-    ],
+    "cmake.cmakePath": "C:/Users/ti/AppData/Local/stm32cube/bundles/cmake/4.0.1+st.3/bin/cmake.exe",
     "cmake.preferredGenerators": [
         "Ninja"
     ],
