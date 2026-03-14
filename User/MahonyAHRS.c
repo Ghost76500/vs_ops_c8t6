@@ -10,6 +10,9 @@ static float integralFBx = 0.0f, integralFBy = 0.0f, integralFBz = 0.0f; // 积�
 
 void Mahony_Init(void) {
     q0 = 1.0f; q1 = 0.0f; q2 = 0.0f; q3 = 0.0f;
+    integralFBx = 0.0f;
+    integralFBy = 0.0f;
+    integralFBz = 0.0f;
 }
 
 // 输入单位：Gyro(rad/s), Accel(任意单位，只要成比例)

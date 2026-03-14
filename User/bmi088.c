@@ -1,6 +1,9 @@
 #include "bmi088.h"
 #include "spi.h"
 #include "MahonyAHRS.h"
+#include "bsp_encoder.h"
+#include <math.h>
+#include <stdlib.h>
 
 /* 寄存器地址定义 */
 #define BMI088_ACC_CHIP_ID      0x00
@@ -27,6 +30,38 @@ float gyro_offset_y = 0.0f;
 float gyro_offset_z = 0.0f;
 
 BMI088_Data_t imu_data;
+
+#define DEG_TO_RAD                    0.0174532925f
+
+/* 静止识别与二次补偿参数（可按车体振动实测微调） */
+#define STATIC_GYRO_TH_DPS            0.10f
+#define STATIC_GYRO_TH_RAD            (STATIC_GYRO_TH_DPS * DEG_TO_RAD)
+#define STATIC_ENCODER_ABS_TH         1
+#define STATIC_WINDOW_COUNT           20
+#define STATIC_ENCODER_SUM_TH         12
+
+/* 渐进收敛单步：每次静止判定成立后，偏置按固定小步向当前值逼近 */
+#define BIAS_STEP_DPS                 0.0010f
+#define BIAS_STEP_RAD                 (BIAS_STEP_DPS * DEG_TO_RAD)
+
+/* 震动状态判定与处理参数 */
+#define VIB_MEAN_ALPHA                0.04f
+#define VIB_DEV_ALPHA                 0.08f
+#define VIB_DEV_TH_DPS                0.30f
+#define VIB_DEV_TH_RAD                (VIB_DEV_TH_DPS * DEG_TO_RAD)
+#define VIB_DC_TH_DPS                 0.15f
+#define VIB_DC_TH_RAD                 (VIB_DC_TH_DPS * DEG_TO_RAD)
+#define VIB_GYRO_SCALE                0.20f
+
+static float clamp_step(float value, float step) {
+    if (value > step) {
+        return step;
+    }
+    if (value < -step) {
+        return -step;
+    }
+    return value;
+}
 
 /* 内部辅助函数：写寄存器 */
 static void BMI088_Write_Reg(SPI_HandleTypeDef *hspi, uint8_t is_accel, uint8_t reg, uint8_t data) {
@@ -139,19 +174,62 @@ void BMI088_Read_All(SPI_HandleTypeDef *hspi, BMI088_Data_t *data) {
 }
 
 void BMI088_Data_Update(void) {
+    static uint8_t static_count = 0;
+    static uint16_t encoder_sum_window = 0;
+    static uint8_t vibration_active = 0;
+    static float vib_mean_z = 0.0f;
+    static float vib_dev_z = 0.0f;
+
     BMI088_Read_All(&hspi1, &imu_data);
 		  
 			// 这样静止时传入算法的值就是 0.00000 了
-        float real_gx = imu_data.gyro_x - gyro_offset_x;
-        float real_gy = imu_data.gyro_y - gyro_offset_y;
-        float real_gz = imu_data.gyro_z - gyro_offset_z;
-			
-      // B. 运行 Mahony 算法
-      // 注意：如果你发现角度反了，可以在这里给 gyro 加负号
-      Mahony_Update(
-          real_gx, real_gy, real_gz,
-          imu_data.acc_x,  imu_data.acc_y,  imu_data.acc_z
-      );
+    float real_gx = imu_data.gyro_x - gyro_offset_x;
+    float real_gy = imu_data.gyro_y - gyro_offset_y;
+    float real_gz = imu_data.gyro_z - gyro_offset_z;
+
+    int16_t enc1 = encoder_get_speed(1);
+    int16_t enc2 = encoder_get_speed(2);
+    float abs_gz = fabsf(real_gz);
+    uint8_t gyro_static = (abs_gz < STATIC_GYRO_TH_RAD) ? 1U : 0U;
+    uint8_t encoder_static = ((abs(enc1) <= STATIC_ENCODER_ABS_TH) && (abs(enc2) <= STATIC_ENCODER_ABS_TH)) ? 1U : 0U;
+
+    if (gyro_static && encoder_static) {
+        if (static_count < 255U) {
+            static_count++;
+        }
+        if (static_count <= STATIC_WINDOW_COUNT) {
+            encoder_sum_window += (uint16_t)(abs(enc1) + abs(enc2));
+        }
+    } else {
+        static_count = 0;
+        encoder_sum_window = 0;
+    }
+
+    if ((static_count >= STATIC_WINDOW_COUNT) && (encoder_sum_window <= STATIC_ENCODER_SUM_TH)) {
+        gyro_offset_x += clamp_step(real_gx, BIAS_STEP_RAD);
+        gyro_offset_y += clamp_step(real_gy, BIAS_STEP_RAD);
+        gyro_offset_z += clamp_step(real_gz, BIAS_STEP_RAD);
+    }
+
+    vib_mean_z += VIB_MEAN_ALPHA * (real_gz - vib_mean_z);
+    vib_dev_z += VIB_DEV_ALPHA * (fabsf(real_gz - vib_mean_z) - vib_dev_z);
+
+    vibration_active = (encoder_static && (fabsf(vib_mean_z) < VIB_DC_TH_RAD) && (vib_dev_z > VIB_DEV_TH_RAD)) ? 1U : 0U;
+
+    if (vibration_active) {
+        if (vib_dev_z > (2.5f * VIB_DEV_TH_RAD)) {
+            real_gz = 0.0f;
+        } else {
+            real_gz *= VIB_GYRO_SCALE;
+        }
+    }
+
+    // B. 运行 Mahony 算法
+    // 注意：如果你发现角度反了，可以在这里给 gyro 加负号
+    Mahony_Update(
+        real_gx, real_gy, real_gz,
+        imu_data.acc_x, imu_data.acc_y, imu_data.acc_z
+    );
 }
 
 void BMI088_Calibrate(void) {

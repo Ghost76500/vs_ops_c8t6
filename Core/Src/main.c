@@ -81,10 +81,14 @@ void uart_send_data(UART_HandleTypeDef *huart)
   // 获取欧拉角
       Mahony_GetEulerAngleRad(&car_angle);
 
+      // yaw 角同时上报弧度和角度，便于上位机直接显示
+      float yaw_deg = car_angle.yaw * 57.2957795f;
+
       // 串口输出姿态和底盘世界坐标数据
       int send_len = snprintf((char*)send_data, sizeof(send_data),
-        "Yaw:%.3f,%.3f,%.3f\r\n",
+        "YawRad:%.3f,%.2f,%.3f,%.3f\r\n",
         car_angle.yaw, 
+        yaw_deg,
         //car_angle.pitch, 
         //car_angle.roll,
         chassis_get_world_x(), 
