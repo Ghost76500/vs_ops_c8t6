@@ -5,6 +5,8 @@
 #include <math.h>
 #include <stdlib.h>
 
+extern float fp32_deadline(float Value, float minValue, float maxValue);
+
 /* 寄存器地址定义 */
 #define BMI088_ACC_CHIP_ID      0x00
 #define BMI088_ACC_CONF         0x40
@@ -52,6 +54,23 @@ BMI088_Data_t imu_data;
 #define VIB_DC_TH_DPS                 0.15f
 #define VIB_DC_TH_RAD                 (VIB_DC_TH_DPS * DEG_TO_RAD)
 #define VIB_GYRO_SCALE                0.20f
+
+/* 运动中抑漂参数：直行段在线偏置跟踪 + Z轴低通滤波 */
+#define MOVING_ENCODER_SUM_TH         4
+#define MOVING_BIAS_GZ_TH_DPS         0.35f
+#define MOVING_BIAS_GZ_TH_RAD         (MOVING_BIAS_GZ_TH_DPS * DEG_TO_RAD)
+#define MOVING_BIAS_STEP_DPS          0.00012f
+#define MOVING_BIAS_STEP_RAD          (MOVING_BIAS_STEP_DPS * DEG_TO_RAD)
+#define MOVING_STRAIGHT_COUNT_TH      40
+
+#define TURN_RATE_TH_DPS              20.0f
+#define TURN_RATE_TH_RAD              (TURN_RATE_TH_DPS * DEG_TO_RAD)
+#define GYRO_Z_LPF_ALPHA_SLOW         0.12f
+#define GYRO_Z_LPF_ALPHA_FAST         0.35f
+
+/* 喂给 Mahony 前的 z 轴死区，抑制残余微小抖动积分 */
+#define GYRO_Z_DEADZONE_DPS           0.03f
+#define GYRO_Z_DEADZONE_RAD           (GYRO_Z_DEADZONE_DPS * DEG_TO_RAD)
 
 static float clamp_step(float value, float step) {
     if (value > step) {
@@ -176,9 +195,11 @@ void BMI088_Read_All(SPI_HandleTypeDef *hspi, BMI088_Data_t *data) {
 void BMI088_Data_Update(void) {
     static uint8_t static_count = 0;
     static uint16_t encoder_sum_window = 0;
+    static uint8_t moving_straight_count = 0;
     static uint8_t vibration_active = 0;
     static float vib_mean_z = 0.0f;
     static float vib_dev_z = 0.0f;
+    static float gyro_z_lpf = 0.0f;
 
     BMI088_Read_All(&hspi1, &imu_data);
 		  
@@ -189,9 +210,11 @@ void BMI088_Data_Update(void) {
 
     int16_t enc1 = encoder_get_speed(1);
     int16_t enc2 = encoder_get_speed(2);
+    uint16_t enc_sum_abs = (uint16_t)(abs(enc1) + abs(enc2));
     float abs_gz = fabsf(real_gz);
     uint8_t gyro_static = (abs_gz < STATIC_GYRO_TH_RAD) ? 1U : 0U;
     uint8_t encoder_static = ((abs(enc1) <= STATIC_ENCODER_ABS_TH) && (abs(enc2) <= STATIC_ENCODER_ABS_TH)) ? 1U : 0U;
+    uint8_t moving = (enc_sum_abs >= MOVING_ENCODER_SUM_TH) ? 1U : 0U;
 
     if (gyro_static && encoder_static) {
         if (static_count < 255U) {
@@ -211,10 +234,24 @@ void BMI088_Data_Update(void) {
         gyro_offset_z += clamp_step(real_gz, BIAS_STEP_RAD);
     }
 
+    // 运动直行段：慢速跟踪 z 轴零偏，抑制行进中航向累积漂移
+    if (moving && (abs_gz < MOVING_BIAS_GZ_TH_RAD)) {
+        if (moving_straight_count < 255U) {
+            moving_straight_count++;
+        }
+    } else {
+        moving_straight_count = 0;
+    }
+    if (moving_straight_count >= MOVING_STRAIGHT_COUNT_TH) {
+        gyro_offset_z += clamp_step(real_gz, MOVING_BIAS_STEP_RAD);
+    }
+
     vib_mean_z += VIB_MEAN_ALPHA * (real_gz - vib_mean_z);
     vib_dev_z += VIB_DEV_ALPHA * (fabsf(real_gz - vib_mean_z) - vib_dev_z);
 
-    vibration_active = (encoder_static && (fabsf(vib_mean_z) < VIB_DC_TH_RAD) && (vib_dev_z > VIB_DEV_TH_RAD)) ? 1U : 0U;
+    vibration_active = ((fabsf(vib_mean_z) < VIB_DC_TH_RAD) &&
+                        (vib_dev_z > VIB_DEV_TH_RAD) &&
+                        (encoder_static || (moving_straight_count >= MOVING_STRAIGHT_COUNT_TH))) ? 1U : 0U;
 
     if (vibration_active) {
         if (vib_dev_z > (2.5f * VIB_DEV_TH_RAD)) {
@@ -224,10 +261,19 @@ void BMI088_Data_Update(void) {
         }
     }
 
+    // 自适应低通滤波：转弯时用较大 alpha 保持响应，直行/静止时用小 alpha 抑震
+    {
+        float lpf_alpha = (fabsf(real_gz) > TURN_RATE_TH_RAD) ? GYRO_Z_LPF_ALPHA_FAST : GYRO_Z_LPF_ALPHA_SLOW;
+        gyro_z_lpf += lpf_alpha * (real_gz - gyro_z_lpf);
+    }
+
+    // 在积分前先做死区，避免很小的抖动长期累积为航向漂移
+    float gyro_z_for_mahony = fp32_deadline(gyro_z_lpf, -GYRO_Z_DEADZONE_RAD, GYRO_Z_DEADZONE_RAD);
+
     // B. 运行 Mahony 算法
     // 注意：如果你发现角度反了，可以在这里给 gyro 加负号
     Mahony_Update(
-        real_gx, real_gy, real_gz,
+        real_gx, real_gy, gyro_z_for_mahony,
         imu_data.acc_x, imu_data.acc_y, imu_data.acc_z
     );
 }

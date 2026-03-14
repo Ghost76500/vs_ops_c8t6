@@ -1,5 +1,8 @@
 #include "MahonyAHRS.h"
 #include <math.h>
+#include "arm_math.h"
+
+extern float invSqrt(float num);
 
 // PID 参数 (根据振动情况可调)
 #define Kp 2.0f   // 比例增益：越大收敛越快，但越怕振动
@@ -25,7 +28,7 @@ void Mahony_Update(float gx, float gy, float gz, float ax, float ay, float az) {
     // 如果处于自由落体，加速度计数据无效，不修正
     if(!((ax == 0.0f) && (ay == 0.0f) && (az == 0.0f))) {
         // 1. 加速度归一化
-        recipNorm = 1.0f / sqrtf(ax * ax + ay * ay + az * az);
+        recipNorm = invSqrt(ax * ax + ay * ay + az * az);
         ax *= recipNorm; ay *= recipNorm; az *= recipNorm;
 
         // 2. 估计重力方向 (基于当前四元数)
@@ -60,7 +63,7 @@ void Mahony_Update(float gx, float gy, float gz, float ax, float ay, float az) {
     q3 += (qa * gz + qb * gy - qc * gx);
 
     // 7. 四元数归一化
-    recipNorm = 1.0f / sqrtf(q0 * q0 + q1 * q1 + q2 * q2 + q3 * q3);
+    recipNorm = invSqrt(q0 * q0 + q1 * q1 + q2 * q2 + q3 * q3);
     q0 *= recipNorm; q1 *= recipNorm; q2 *= recipNorm; q3 *= recipNorm;
 }
 
@@ -80,12 +83,12 @@ void Mahony_SetYaw(float yaw) {
     float yaw_rad = yaw * 0.0174532925f; // PI / 180
     
     // 3. 欧拉角转四元数 (ZYX 顺序)
-    float cy = cosf(yaw_rad * 0.5f);
-    float sy = sinf(yaw_rad * 0.5f);
-    float cp = cosf(pitch * 0.5f);
-    float sp = sinf(pitch * 0.5f);
-    float cr = cosf(roll * 0.5f);
-    float sr = sinf(roll * 0.5f);
+    float cy = arm_cos_f32(yaw_rad * 0.5f);
+    float sy = arm_sin_f32(yaw_rad * 0.5f);
+    float cp = arm_cos_f32(pitch * 0.5f);
+    float sp = arm_sin_f32(pitch * 0.5f);
+    float cr = arm_cos_f32(roll * 0.5f);
+    float sr = arm_sin_f32(roll * 0.5f);
 
     q0 = cr * cp * cy + sr * sp * sy;
     q1 = sr * cp * cy - cr * sp * sy;
@@ -108,12 +111,12 @@ void Mahony_SetYawRad(float yaw) {
     float yaw_rad = yaw;
     
     // 3. 欧拉角转四元数 (ZYX 顺序)
-    float cy = cosf(yaw_rad * 0.5f);
-    float sy = sinf(yaw_rad * 0.5f);
-    float cp = cosf(pitch * 0.5f);
-    float sp = sinf(pitch * 0.5f);
-    float cr = cosf(roll * 0.5f);
-    float sr = sinf(roll * 0.5f);
+    float cy = arm_cos_f32(yaw_rad * 0.5f);
+    float sy = arm_sin_f32(yaw_rad * 0.5f);
+    float cp = arm_cos_f32(pitch * 0.5f);
+    float sp = arm_sin_f32(pitch * 0.5f);
+    float cr = arm_cos_f32(roll * 0.5f);
+    float sr = arm_sin_f32(roll * 0.5f);
 
     q0 = cr * cp * cy + sr * sp * sy;
     q1 = sr * cp * cy - cr * sp * sy;

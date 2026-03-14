@@ -53,8 +53,10 @@ static void cycle_task_5ms(void)
     }
 
     /*---------在这里添加5ms周期任务的代码---------*/
+    //GPIOA->BSRR = GPIO_PIN_3;
     encoder_update_all();
     chassis_solution_update_flag = 1;
+    //GPIOA->BRR  = GPIO_PIN_3;
 }
 
 /* 中断调度周期任务

@@ -78,6 +78,7 @@ void SystemClock_Config(void);
 /* USER CODE BEGIN 0 */
 void uart_send_data(UART_HandleTypeDef *huart)
 {
+  //GPIOA->BSRR = GPIO_PIN_3;
   // 获取欧拉角
       Mahony_GetEulerAngleRad(&car_angle);
 
@@ -98,6 +99,7 @@ void uart_send_data(UART_HandleTypeDef *huart)
       {
         HAL_UART_Transmit_DMA(huart, send_data, (uint16_t)send_len);
       }
+      //GPIOA->BRR  = GPIO_PIN_3;
 }
 /* USER CODE END 0 */
 
@@ -163,7 +165,7 @@ int main(void)
   // 初始化 Mahony 算法
   Mahony_Init();
   HAL_Delay(100);
-  bsp_led_on(CORE_ONE); // 指示初始化完成
+  bsp_led_on(CORE_TWO); // 指示初始化完成
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -175,7 +177,7 @@ int main(void)
       uart_send_data(&huart1);
 		}
 
-    chassis_solution_periodic_update(); // 10ms更新底盘位姿解算
+    chassis_solution_periodic_update(); // 5ms更新底盘位姿解算
     ops_send_data_t(); // 20ms发送一次数据，yaw, distance_x, distance_y
     Key_Handle_Loop();
 
