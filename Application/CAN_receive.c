@@ -1,9 +1,7 @@
 #include "CAN_receive.h"
 #include "bsp_can.h"
-#include "bsp_led.h"
-#include "stm32f1xx_hal_gpio.h"
-#include "bsp_encoder.h"
-#include "MahonyAHRS.h"
+#include "ops_command.h"
+#include "main.h"
 
 extern CAN_HandleTypeDef hcan;
 // 发送配置结构体（发送时的快递单）
@@ -53,51 +51,14 @@ void BSP_CAN_Send_Msg(uint32_t std_id, uint8_t *data)
 // CAN 接收中断回调函数
 void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
 {
-
     // 从 FIFO0 读取数据
     // 参数：CAN句柄, FIFO号, 接收头指针(存ID等信息), 数据缓存指针
     HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &RxHeader, RxData);
 
-    // --- 在这里处理你的业务逻辑 ---
-      
-    // 比如：判断 ID 是不是 0x123
-    if (RxHeader.StdId == 0x201) 
-    {
-        bsp_led_toggle(CORE_TWO);
-
-        // 处理数据 RxData
-        // 数据是8字节，根据实际协议解析
-        // 复制数据到本地变量
-        uint8_t received_data[8];
-        for(int i=0; i<8; i++)
-        {
-            received_data[i] = RxData[i];
-        }
-        // 这里可以添加对 received_data 的处理逻辑
-        if (received_data[0] == 0xAA) 
-        { // 清零所有编码器位置
-            encoder_reset_position_all();
-        } 
-        else if (received_data[0] == 0xAB) 
-        { // 设定陀螺仪弧度,校准小车朝向
-            float yaw_rad = (float)( (int16_t)(received_data[1] << 8 | received_data[2]) ) / 10000.0f; // 转换为浮点弧度
-            Mahony_SetYawRad(yaw_rad); // 设置陀螺仪yaw
-        
-        } 
-        else if (received_data[0] == 0xAC)
-        { // 设定编码器位置,作为目标位置
-            float pos_y = (received_data[1] << 8 | received_data[2]) / 1000.0f; // 转换为米
-            encoder_set_position_m(1, pos_y); // 设置编码器1位置
-            float pos_x = (received_data[3] << 8 | received_data[4]) / 1000.0f; // 转换为米
-            encoder_set_position_m(2, pos_x); // 设置编码器2位置
-
-        } else if (received_data[0] == 0xAD) 
-        { // 其他命令
-           
-        }
-
-
-    }
-    
+    ops_command_can_rx_isr(RxHeader.StdId,
+                           RxHeader.IDE,
+                           RxHeader.RTR,
+                           RxHeader.DLC,
+                           RxData);
 }
 

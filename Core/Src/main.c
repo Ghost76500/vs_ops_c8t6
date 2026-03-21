@@ -41,6 +41,7 @@
 #include "CAN_transmit.h"
 #include "bsp_led.h"
 #include "chassis_solution.h"
+#include "ops_command.h"
 
 /* USER CODE END Includes */
 
@@ -164,6 +165,7 @@ int main(void)
 	BMI088_Calibrate();
   // 初始化 Mahony 算法
   Mahony_Init();
+  chassis_sync_reference();
   HAL_Delay(100);
   bsp_led_on(CORE_TWO); // 指示初始化完成
   /* USER CODE END 2 */
@@ -178,6 +180,7 @@ int main(void)
 		}
 
     chassis_solution_periodic_update(); // 5ms更新底盘位姿解算
+    ops_command_process();
     ops_send_data_t(); // 20ms发送一次数据，yaw, distance_x, distance_y
     Key_Handle_Loop();
 

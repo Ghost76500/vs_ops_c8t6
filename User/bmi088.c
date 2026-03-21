@@ -280,7 +280,7 @@ void BMI088_Data_Update(void) {
 
 void BMI088_Calibrate(void) {
     float sum_x = 0, sum_y = 0, sum_z = 0;
-    const int sample_count = 3000; // 采样 3000 次 (约 3 秒)
+    const int sample_count = 1500; // 采样 3000 次 (约 3 秒)
 
     // 提示：校准期间请保持静止
     // 可以加一个 LED 快闪表示正在校准

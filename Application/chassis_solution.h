@@ -79,6 +79,17 @@ extern void chassis_pose_reset(void);
 extern void chassis_set_position(float x, float y);
 
 /**
+ * @brief  设置当前航向角参考值 (rad)
+ * @param  yaw: 目标航向角
+ */
+extern void chassis_set_yaw(float yaw);
+
+/**
+ * @brief  同步底盘解算参考量，不改变世界坐标
+ */
+extern void chassis_sync_reference(void);
+
+/**
  * @brief  获取世界坐标系X位置 (m)
  */
 extern float chassis_get_world_x(void);

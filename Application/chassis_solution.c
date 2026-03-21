@@ -153,6 +153,34 @@ void chassis_set_position(float x, float y)
 }
 
 /**
+ * @brief  设置当前航向角参考值
+ * @param  yaw: 目标航向角 (rad)
+ */
+void chassis_set_yaw(float yaw)
+{
+    Mahony_SetYawRad(yaw);
+    chassis_sync_reference();
+}
+
+/**
+ * @brief  同步姿态和编码器参考值，不改变世界坐标
+ */
+void chassis_sync_reference(void)
+{
+    EulerAngleRad_t euler_rad;
+
+    Mahony_GetEulerAngleRad(&euler_rad);
+
+    chassis_pose.yaw = euler_rad.yaw;
+    chassis_pose.last_yaw = euler_rad.yaw;
+    chassis_pose.delta_yaw = 0.0f;
+    chassis_pose.delta_x_body = 0.0f;
+    chassis_pose.delta_y_body = 0.0f;
+    chassis_pose.last_encoder_x = wheel_get_distance(1);
+    chassis_pose.last_encoder_y = wheel_get_distance(2);
+}
+
+/**
  * @brief  获取世界坐标系X位置 (m)
  */
 float chassis_get_world_x(void)
