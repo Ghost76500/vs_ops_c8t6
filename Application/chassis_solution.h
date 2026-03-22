@@ -17,7 +17,7 @@
 
 // Y轴编码轮 (测量Y方向位移) 安装位置
 // 距离Y轴 -52.11mm, 距离X轴 +12.275mm
-#define ENCODER_Y_POS_X -0.05211f    // Y轴编码轮的X坐标 (m)
+#define ENCODER_Y_POS_X  0.01f    // Y轴编码轮的X坐标 (m)
 #define ENCODER_Y_POS_Y  0.012275f   // Y轴编码轮的Y坐标 (m)
 
 

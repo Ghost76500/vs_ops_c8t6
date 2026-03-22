@@ -54,8 +54,7 @@ static void cycle_task_5ms(void)
 
     /*---------在这里添加5ms周期任务的代码---------*/
     //GPIOA->BSRR = GPIO_PIN_3;
-    encoder_update_all();
-    chassis_solution_update_flag = 1;
+    
     //GPIOA->BRR  = GPIO_PIN_3;
 }
 
@@ -140,6 +139,8 @@ void cycle_task_2ms(void)
     /*---------在这里添加2ms周期任务的代码---------*/
     //GPIOA->BSRR = GPIO_PIN_3;  // PA3 拉高 —— 开始计时
     BMI088_Data_Update();
+    encoder_update_all();
+    chassis_solution_update_flag = 1;
     //GPIOA->BRR  = GPIO_PIN_3;  // PA3 拉低 —— 结束计时
     
     
