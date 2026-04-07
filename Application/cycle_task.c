@@ -26,14 +26,12 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim)
 {
     if (htim->Instance == TIM4)
     {
-        //GPIOA->BSRR = GPIO_PIN_2;
         Key_Scan_1ms(); // 按键扫描函数，每1ms调用一次
         cycle_task_20ms(); // 调用20ms周期任务
         cycle_task_40ms(); // 调用40ms周期任务
         cycle_task_100ms(); // 调用100ms周期任务
         cycle_task_2ms(); // 调用2ms周期任务
         cycle_task_5ms(); // 调用5ms周期任务
-        //GPIOA->BRR  = GPIO_PIN_2;
     }
 }
 
@@ -53,9 +51,7 @@ static void cycle_task_5ms(void)
     }
 
     /*---------在这里添加5ms周期任务的代码---------*/
-    //GPIOA->BSRR = GPIO_PIN_3;
     
-    //GPIOA->BRR  = GPIO_PIN_3;
 }
 
 /* 中断调度周期任务
@@ -137,11 +133,9 @@ void cycle_task_2ms(void)
     }
 
     /*---------在这里添加2ms周期任务的代码---------*/
-    //GPIOA->BSRR = GPIO_PIN_3;  // PA3 拉高 —— 开始计时
     BMI088_Data_Update();
     encoder_update_all();
     chassis_solution_update_flag = 1;
-    //GPIOA->BRR  = GPIO_PIN_3;  // PA3 拉低 —— 结束计时
     
     
 }

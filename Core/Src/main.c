@@ -20,7 +20,6 @@
 #include "main.h"
 #include "can.h"
 #include "dma.h"
-#include "i2c.h"
 #include "spi.h"
 #include "tim.h"
 #include "usart.h"
@@ -42,6 +41,7 @@
 #include "bsp_led.h"
 #include "chassis_solution.h"
 #include "ops_command.h"
+#include "command.h"
 
 /* USER CODE END Includes */
 
@@ -67,6 +67,10 @@ EulerAngleRad_t  car_angle;
 
 uint8_t send_data[128] = {0};
 
+uint8_t readBuffer[50];
+float rx_yaw_deg = 0.0f;
+float rx_yaw_rad = 0.0f;
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -79,7 +83,6 @@ void SystemClock_Config(void);
 /* USER CODE BEGIN 0 */
 void uart_send_data(UART_HandleTypeDef *huart)
 {
-  //GPIOA->BSRR = GPIO_PIN_3;
   // 获取欧拉角
       Mahony_GetEulerAngleRad(&car_angle);
 
@@ -100,7 +103,13 @@ void uart_send_data(UART_HandleTypeDef *huart)
       {
         HAL_UART_Transmit_DMA(huart, send_data, (uint16_t)send_len);
       }
-      //GPIOA->BRR  = GPIO_PIN_3;
+}
+
+void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size){
+	if (huart == &huart2){
+		Command_Write(readBuffer, Size);
+		HAL_UARTEx_ReceiveToIdle_IT(&huart2, readBuffer, sizeof(readBuffer));
+	}
 }
 /* USER CODE END 0 */
 
@@ -135,28 +144,32 @@ int main(void)
   MX_GPIO_Init();
   MX_DMA_Init();
   MX_CAN_Init();
-  MX_SPI1_Init();
   MX_USART1_UART_Init();
-  MX_I2C1_Init();
   MX_TIM4_Init();
   MX_TIM2_Init();
   MX_TIM3_Init();
-  MX_I2C2_Init();
+  MX_USART2_UART_Init();
+  MX_USART3_UART_Init();
+  MX_SPI1_Init();
   /* USER CODE BEGIN 2 */
   // 初始化 CAN 总线
   can_filter_init();
   //HAL_GPIO_WritePin(GPIOA, GPIO_PIN_0, GPIO_PIN_SET); //  LED
   bsp_encoder_init(); // 初始化编码器
   chassis_solution_init();
+
+  HAL_UARTEx_ReceiveToIdle_IT(&huart2, readBuffer, sizeof(readBuffer));
+  uint8_t command[50];
+  int commandLength = 0;
   
   // 1. 初始化 BMI088 (传入 SPI 句柄, 比如 &hspi1)
-  if (BMI088_Init(&hspi1) != 0) {
-      // 初始化失败 (闪烁LED报警)
-      while(1) {
-          bsp_led_toggle(CORE_TWO);
-          HAL_Delay(100);
-      }
-  }
+  //if (BMI088_Init(&hspi1) != 0) {
+  //    // 初始化失败 (闪烁LED报警)
+  //    while(1) {
+  //        bsp_led_toggle(CORE_TWO);
+  //        HAL_Delay(100);
+  //    }
+  //}
   HAL_Delay(1000);
   
   // 开启定时器中断
@@ -174,6 +187,14 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
+    while ((commandLength = Command_GetCommand(command)) > 0) {
+      if (commandLength == 11) {
+        int16_t yaw_raw = (int16_t)(((uint16_t)command[7] << 8) | command[6]);
+        rx_yaw_deg = (float)yaw_raw * 180.0f / 32768.0f;
+        rx_yaw_rad = rx_yaw_deg * 0.0174532925f;
+      }
+    }
+
     if (raw_read_flag){
       raw_read_flag = 0; // 清除标志位
       uart_send_data(&huart1);

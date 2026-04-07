@@ -18,7 +18,7 @@
 #define LED3_Pin           GPIO_PIN_2
 
 /* LED 触发电平配置: 1=低电平点亮(共阳), 0=高电平点亮(共阴) */
-#define LED_ACTIVE_LOW     1
+#define LED_ACTIVE_LOW     0
 
 #if LED_ACTIVE_LOW
   #define LED_ON_STATE     GPIO_PIN_RESET
