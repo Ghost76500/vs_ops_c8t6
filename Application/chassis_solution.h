@@ -3,22 +3,19 @@
 
 #include <stdint.h>
 #include "bsp_encoder.h"
-#include "MahonyAHRS.h"
 
 /*-----------------------------------宏定义-----------------------------------*/
 
 // 编码轮相对于底盘中心的安装位置 (单位: m)
 // 底盘坐标系: 前进方向为Y轴正方向，右边为X轴正方向
 
-// X轴编码轮 (测量X方向位移) 安装位置
-// 距离Y轴 +18.67mm, 距离X轴 -37.39mm
-#define ENCODER_X_POS_X  0.01867f    // X轴编码轮的X坐标 (m)
-#define ENCODER_X_POS_Y -0.03739f    // X轴编码轮的Y坐标 (m)
+#define ENCODER_X_POS_X  0.0f    // X轴编码轮的X坐标 (m)
+#define ENCODER_X_POS_Y  0.05731f    // X轴编码轮的Y坐标 (m)
 
 // Y轴编码轮 (测量Y方向位移) 安装位置
 // 距离Y轴 -52.11mm, 距离X轴 +12.275mm
-#define ENCODER_Y_POS_X  0.01f    // Y轴编码轮的X坐标 (m)
-#define ENCODER_Y_POS_Y  0.012275f   // Y轴编码轮的Y坐标 (m)
+#define ENCODER_Y_POS_X  -0.01440f    // Y轴编码轮的X坐标 (m)
+#define ENCODER_Y_POS_Y  -0.01069f   // Y轴编码轮的Y坐标 (m)
 
 
 /*-----------------------------------数据结构定义-----------------------------------*/

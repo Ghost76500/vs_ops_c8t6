@@ -1,6 +1,7 @@
 #include "CAN_receive.h"
 #include "bsp_can.h"
 #include "ops_command.h"
+#include "chassis_solution.h"
 #include "main.h"
 
 extern CAN_HandleTypeDef hcan;
@@ -55,10 +56,39 @@ void HAL_CAN_RxFifo0MsgPendingCallback(CAN_HandleTypeDef *hcan)
     // 参数：CAN句柄, FIFO号, 接收头指针(存ID等信息), 数据缓存指针
     HAL_CAN_GetRxMessage(hcan, CAN_RX_FIFO0, &RxHeader, RxData);
 
+    /*
     ops_command_can_rx_isr(RxHeader.StdId,
                            RxHeader.IDE,
                            RxHeader.RTR,
                            RxHeader.DLC,
                            RxData);
+    */                   
+   
+    // 根据特定ID解析数据包并设定里程计
+    if (RxHeader.StdId == 0x200) // TODO: 请在此处修改为你实际接收数据的 CAN ID
+    {
+        can_receive_set_odom(RxData);
+    }
+}
+
+/**
+ * @brief  解析CAN数据设置底盘位姿
+ * @param  data: 接收到的数据指针
+ */
+void can_receive_set_odom(uint8_t *data)
+{
+    int16_t x_position = (int16_t)((data[0] << 8) | data[1]);
+    int16_t y_position = (int16_t)((data[2] << 8) | data[3]);
+    int16_t yaw_position = (int16_t)((data[4] << 8) | data[5]);
+
+    float x = (float)x_position * 0.001f;
+    float y = (float)y_position * 0.001f;
+    float yaw = (float)yaw_position   * 0.001f;
+
+    chassis_set_position(x, y);
+    if (yaw > 5 || yaw < -5) {
+        return;
+    }   
+    chassis_set_yaw(yaw);
 }
 

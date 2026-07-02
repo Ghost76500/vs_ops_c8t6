@@ -71,6 +71,8 @@ uint8_t readBuffer[50];
 float rx_yaw_deg = 0.0f;
 float rx_yaw_rad = 0.0f;
 
+volatile static uint32_t error_count = 0;
+
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -84,16 +86,16 @@ void SystemClock_Config(void);
 void uart_send_data(UART_HandleTypeDef *huart)
 {
   // 获取欧拉角
-      Mahony_GetEulerAngleRad(&car_angle);
+      //Mahony_GetEulerAngleRad(&car_angle);
 
       // yaw 角同时上报弧度和角度，便于上位机直接显示
-      float yaw_deg = car_angle.yaw * 57.2957795f;
+      //float yaw_deg = rx_yaw_rad * 57.2957795f;
 
       // 串口输出姿态和底盘世界坐标数据
       int send_len = snprintf((char*)send_data, sizeof(send_data),
         "YawRad:%.3f,%.2f,%.3f,%.3f\r\n",
-        car_angle.yaw, 
-        yaw_deg,
+        rx_yaw_rad, 
+        rx_yaw_deg,
         //car_angle.pitch, 
         //car_angle.roll,
         chassis_get_world_x(), 
@@ -108,7 +110,7 @@ void uart_send_data(UART_HandleTypeDef *huart)
 void HAL_UARTEx_RxEventCallback(UART_HandleTypeDef *huart, uint16_t Size){
 	if (huart == &huart2){
 		Command_Write(readBuffer, Size);
-		HAL_UARTEx_ReceiveToIdle_IT(&huart2, readBuffer, sizeof(readBuffer));
+		HAL_UARTEx_ReceiveToIdle_DMA(&huart2, readBuffer, sizeof(readBuffer));
 	}
 }
 /* USER CODE END 0 */
@@ -152,13 +154,20 @@ int main(void)
   MX_USART3_UART_Init();
   MX_SPI1_Init();
   /* USER CODE BEGIN 2 */
+  // 开启定时器中断
+  HAL_TIM_Base_Start_IT(&htim4);
   // 初始化 CAN 总线
   can_filter_init();
   //HAL_GPIO_WritePin(GPIOA, GPIO_PIN_0, GPIO_PIN_SET); //  LED
   bsp_encoder_init(); // 初始化编码器
   chassis_solution_init();
 
-  HAL_UARTEx_ReceiveToIdle_IT(&huart2, readBuffer, sizeof(readBuffer));
+  // 在开启空闲中断前，先清除可能因为开机延时导致的 ORE(溢出) 错误
+  // 1. 清除 ORE 标志位 (STM32F1系列是通过读取 SR 寄存器后读取 DR 寄存器来清除的，HAL库提供了宏定义)
+  __HAL_UART_CLEAR_OREFLAG(&huart2); 
+  // 2. 强行将串口状态恢复为 READY
+  huart2.RxState = HAL_UART_STATE_READY;
+  HAL_UARTEx_ReceiveToIdle_DMA(&huart2, readBuffer, sizeof(readBuffer));
   uint8_t command[50];
   int commandLength = 0;
   
@@ -170,14 +179,13 @@ int main(void)
   //        HAL_Delay(100);
   //    }
   //}
-  HAL_Delay(1000);
+  chassis_solution_init();
+  HAL_Delay(10);
   
-  // 开启定时器中断
-  HAL_TIM_Base_Start_IT(&htim4);
 	// 执行校准
-	BMI088_Calibrate();
+	//BMI088_Calibrate();
   // 初始化 Mahony 算法
-  Mahony_Init();
+  //Mahony_Init();
   chassis_sync_reference();
   HAL_Delay(100);
   bsp_led_on(CORE_TWO); // 指示初始化完成
@@ -200,12 +208,10 @@ int main(void)
       uart_send_data(&huart1);
 		}
 
-    chassis_solution_periodic_update(); // 5ms更新底盘位姿解算
+    chassis_solution_periodic_update(); // 2ms更新底盘位姿解算
     ops_command_process();
     ops_send_data_t(); // 20ms发送一次数据，yaw, distance_x, distance_y
     Key_Handle_Loop();
-
-
 
     /* USER CODE END WHILE */
 
@@ -254,6 +260,32 @@ void SystemClock_Config(void)
 }
 
 /* USER CODE BEGIN 4 */
+
+/**
+ * @brief  HAL库串口错误回调函数
+ * @note   当串口发生错误（最常见的就是溢出错误 ORE）时，HAL库会自动调用这个函数。
+ * 我们在这里进行“抢救”，把被锁死的串口重新救活。
+ * @param  huart: 发生错误的串口句柄指针
+ */
+void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
+{
+    // 判断是不是我们用于接收指令的串口2
+    if (huart == &huart2)
+    {
+        // 1. 清除溢出错误标志位 (ORE)
+        // 底层逻辑：如果不清除这个标志位，硬件会一直报警，再也无法触发正常的接收中断
+        __HAL_UART_CLEAR_OREFLAG(huart);
+
+        // 2. 强行解除 HAL 库的状态锁
+        // 底层逻辑：HAL库内部在报错后，会把 RxState 设为错误状态，必须手动改回 READY
+        huart->RxState = HAL_UART_STATE_READY;
+
+        // 3. 重新开启串口空闲中断接收
+        // 底层逻辑：让串口重新回到工作岗位，继续监听下一波数据
+        HAL_UARTEx_ReceiveToIdle_DMA(&huart2, readBuffer, sizeof(readBuffer));
+        
+    }
+}
 
 /* USER CODE END 4 */
 

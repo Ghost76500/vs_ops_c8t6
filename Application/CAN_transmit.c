@@ -8,11 +8,11 @@
 
 void ops_send_data(void)
 {
-    chassis_state_t chassis_state = {0};
+    //chassis_state_t chassis_state = {0};
     uint8_t send_data[8];
 
     // 获取欧拉角，写入结构体
-    Mahony_GetEulerAngleRad(&chassis_state.angle_rad);
+    //Mahony_GetEulerAngleRad(&chassis_state.angle_rad);
 
     // 通过结构体访问 yaw：chassis_state.angle_rad.yaw
     // 将yaw弧度转换为int16_t类型，假设范围是-3.14159到3.14159弧度

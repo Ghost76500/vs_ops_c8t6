@@ -44,11 +44,11 @@ void chassis_solution_init(void)
  */
 void chassis_solution_update(void)
 {
-    EulerAngleRad_t euler_rad;
+    //EulerAngleRad_t euler_rad;
     
     // 1. 获取当前陀螺仪航向角 (弧度)
-    Mahony_GetEulerAngleRad(&euler_rad);
-    chassis_pose.yaw = euler_rad.yaw;
+    //Mahony_GetEulerAngleRad(&euler_rad);
+    chassis_pose.yaw = rx_yaw_rad; // 直接从底盘接口获取航向角，单位为弧度
     
     // 2. 计算航向角增量
     chassis_pose.delta_yaw = chassis_pose.yaw - chassis_pose.last_yaw;
@@ -128,14 +128,15 @@ chassis_pose_t* chassis_get_pose(void)
  */
 void chassis_pose_reset(void)
 {
-    EulerAngleRad_t euler_rad;
-    Mahony_GetEulerAngleRad(&euler_rad);
+    //EulerAngleRad_t euler_rad;
+    //Mahony_GetEulerAngleRad(&euler_rad);
     
     chassis_pose.world_x = 0.0f;
     chassis_pose.world_y = 0.0f;
     chassis_pose.delta_x_body = 0.0f;
     chassis_pose.delta_y_body = 0.0f;
-    chassis_pose.last_yaw = euler_rad.yaw;
+    chassis_pose.yaw = rx_yaw_rad;
+    chassis_pose.last_yaw = rx_yaw_rad;
     chassis_pose.delta_yaw = 0.0f;
     chassis_pose.last_encoder_x = wheel_get_distance(1);
     chassis_pose.last_encoder_y = wheel_get_distance(2);
@@ -155,10 +156,11 @@ void chassis_set_position(float x, float y)
 /**
  * @brief  设置当前航向角参考值
  * @param  yaw: 目标航向角 (rad)
+ * @note   该函数已废除
  */
 void chassis_set_yaw(float yaw)
 {
-    Mahony_SetYawRad(yaw);
+    //Mahony_SetYawRad(yaw);
     chassis_sync_reference();
 }
 
@@ -167,12 +169,14 @@ void chassis_set_yaw(float yaw)
  */
 void chassis_sync_reference(void)
 {
-    EulerAngleRad_t euler_rad;
+    //EulerAngleRad_t euler_rad;
 
-    Mahony_GetEulerAngleRad(&euler_rad);
+    //Mahony_GetEulerAngleRad(&euler_rad);
 
-    chassis_pose.yaw = euler_rad.yaw;
-    chassis_pose.last_yaw = euler_rad.yaw;
+    //chassis_pose.yaw = euler_rad.yaw;
+    //chassis_pose.last_yaw = euler_rad.yaw;
+    chassis_pose.yaw = rx_yaw_rad;
+    chassis_pose.last_yaw = rx_yaw_rad;
     chassis_pose.delta_yaw = 0.0f;
     chassis_pose.delta_x_body = 0.0f;
     chassis_pose.delta_y_body = 0.0f;
@@ -201,7 +205,7 @@ float chassis_get_world_y(void)
  */
 float chassis_get_yaw(void)
 {
-    return chassis_pose.yaw;
+    return rx_yaw_rad;
 }
 
 /**

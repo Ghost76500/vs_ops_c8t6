@@ -8,9 +8,9 @@
 /*-----------------------------------宏定义-----------------------------------*/
 
 // 读取周期  秒 / 毫秒 / 频率
-#define CHASSIS_READ_TIME 0.02f
-#define CHASSIS_READ_TIME_MS 20
-#define CHASSIS_READ_FREQUENCE 50.0f
+#define CHASSIS_READ_TIME 0.002f
+#define CHASSIS_READ_TIME_MS 2.0f
+#define CHASSIS_READ_FREQUENCE 500.0f
 
 // 编码器脉冲数转换为轮端物理速度 (m/s) 的系数
 // 计算公式: (2 * PI * 轮子半径) / (编码器单圈总脉冲 * 读取周期)
