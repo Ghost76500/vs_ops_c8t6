@@ -69,9 +69,9 @@ void chassis_solution_update(void)
     float encoder_x_now = wheel_get_distance(1);  // X轴编码轮读数
     float encoder_y_now = wheel_get_distance(2);  // Y轴编码轮读数
     
-    // 4. 计算编码器增量
-    float delta_encoder_x = encoder_x_now - chassis_pose.last_encoder_x;
-    float delta_encoder_y = encoder_y_now - chassis_pose.last_encoder_y;
+    // 4. 计算编码器增量，反了就在这里增减符号
+    float delta_encoder_x = -(encoder_x_now - chassis_pose.last_encoder_x);
+    float delta_encoder_y = -(encoder_y_now - chassis_pose.last_encoder_y);
     
     // 5. 补偿旋转对编码器读数的影响
     // 当底盘旋转时，偏离中心的编码轮会产生额外位移
@@ -91,6 +91,10 @@ void chassis_solution_update(void)
     // 真实位移 = 编码器读数 - 旋转补偿
     chassis_pose.delta_x_body = delta_encoder_x - rotation_comp_x;
     chassis_pose.delta_y_body = delta_encoder_y - rotation_comp_y;
+
+    // 将里程计中心的位移换算到车体中心
+    chassis_pose.delta_x_body -= CHASSIS_POS_Y * chassis_pose.delta_yaw;
+    chassis_pose.delta_y_body += CHASSIS_POS_X * chassis_pose.delta_yaw;
     
     // 7. 将机体坐标系下的位移转换到世界坐标系
     // 使用中点角度进行坐标转换，提高精度

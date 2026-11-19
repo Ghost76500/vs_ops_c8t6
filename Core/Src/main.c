@@ -70,6 +70,7 @@ uint8_t send_data[128] = {0};
 uint8_t readBuffer[50];
 float rx_yaw_deg = 0.0f;
 float rx_yaw_rad = 0.0f;
+float rx_yaw_frequency_hz = 0.0f;
 
 volatile static uint32_t error_count = 0;
 
@@ -83,6 +84,28 @@ void SystemClock_Config(void);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+static void yaw_receive_frequency_update(void)
+{
+  static uint32_t previous_tick = 0;
+  static uint8_t has_previous_tick = 0;
+  uint32_t current_tick = HAL_GetTick();
+
+  if (has_previous_tick)
+  {
+    uint32_t elapsed_ms = current_tick - previous_tick;
+    if (elapsed_ms > 0U)
+    {
+      rx_yaw_frequency_hz = 1000.0f / (float)elapsed_ms;
+      previous_tick = current_tick;
+    }
+  }
+  else
+  {
+    previous_tick = current_tick;
+    has_previous_tick = 1U;
+  }
+}
+
 void uart_send_data(UART_HandleTypeDef *huart)
 {
   // 获取欧拉角
@@ -200,6 +223,7 @@ int main(void)
         int16_t yaw_raw = (int16_t)(((uint16_t)command[7] << 8) | command[6]);
         rx_yaw_deg = (float)yaw_raw * 180.0f / 32768.0f;
         rx_yaw_rad = rx_yaw_deg * 0.0174532925f;
+        yaw_receive_frequency_update();
       }
     }
 

@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="980" viewBox="0 0 1600 980" role="img" aria-labelledby="title desc">
+  <title id="title">vs_ops_c8t6 里程计极性与数据流</title>
+  <desc id="desc">俯视图说明里程计坐标、编码轮安装位置、定时器极性、外部 yaw 串口输入、位姿解算和 CAN 0x200 输出。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L12,6 L0,12 z" fill="#2c7089"/>
+    </marker>
+    <marker id="arrowStrong" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+      <path d="M0,0 L12,6 L0,12 z" fill="#d97706"/>
+    </marker>
+    <style>
+      text { font-family: "Microsoft YaHei", "Noto Sans CJK SC", "PingFang SC", sans-serif; fill: #183044; }
+      .title { font-size: 34px; font-weight: 600; fill: #12324a; }
+      .subtitle { font-size: 17px; fill: #516575; }
+      .panel-title { font-size: 23px; font-weight: 600; fill: #12324a; }
+      .section { font-size: 18px; font-weight: 600; }
+      .body { font-size: 17px; }
+      .small { font-size: 14px; fill: #526779; }
+      .tiny { font-size: 12px; fill: #637687; }
+      .mono { font-family: "Cascadia Mono", "Consolas", monospace; font-size: 15px; fill: #183044; }
+      .axis { stroke-width: 3; }
+      .flow { stroke: #2c7089; stroke-width: 3; fill: none; }
+      .leader { stroke: #d97706; stroke-width: 2; fill: none; }
+      .panel { fill: #ffffff; stroke: #d6e0e8; stroke-width: 2; rx: 22; }
+      .box { fill: #f3f8fa; stroke: #b9d0da; stroke-width: 2; rx: 14; }
+      .boxBlue { fill: #edf6fb; stroke: #8fb9cc; stroke-width: 2; rx: 14; }
+      .boxAmber { fill: #fff8e8; stroke: #e7b65c; stroke-width: 2; rx: 14; }
+      .boxRed { fill: #fff3f1; stroke: #df9e96; stroke-width: 2; rx: 14; }
+      .wheel { fill: #dce9ef; stroke: #365f72; stroke-width: 3; rx: 12; }
+      .encoder { fill: #ffe8ac; stroke: #b66a00; stroke-width: 3; }
+      .center { fill: #183044; }
+      .dash { stroke: #6b8797; stroke-width: 2; stroke-dasharray: 7 7; fill: none; }
+    </style>
+  </defs>
+
+  <rect width="1600" height="980" fill="#f4f7f9"/>
+  <text x="38" y="52" class="title">vs_ops_c8t6 里程计极性与数据流</text>
+  <text x="38" y="81" class="subtitle">依据当前工作区代码绘制 · 顶视方向：页面向上为车头 · 位置图为示意，不按真实比例</text>
+
+  <g id="panel-a">
+    <rect x="35" y="100" width="715" height="750" class="panel"/>
+    <text x="62" y="139" class="panel-title">A. 坐标、编码轮与定时器</text>
+
+    <path d="M395 168 L395 205" class="flow" marker-end="url(#arrow)"/>
+    <text x="408" y="185" class="section">前 / +Y</text>
+
+    <rect x="190" y="205" width="410" height="440" rx="58" fill="#fbfdfe" stroke="#91a9b8" stroke-width="3"/>
+    <rect x="158" y="240" width="66" height="92" class="wheel"/>
+    <rect x="566" y="240" width="66" height="92" class="wheel"/>
+    <rect x="158" y="522" width="66" height="92" class="wheel"/>
+    <rect x="566" y="522" width="66" height="92" class="wheel"/>
+    <text x="191" y="224" class="small">左前轮</text>
+    <text x="564" y="224" class="small">右前轮</text>
+    <text x="191" y="584" class="small">左后轮</text>
+    <text x="564" y="584" class="small">右后轮</text>
+
+    <circle cx="395" cy="425" r="112" class="dash"/>
+    <circle cx="395" cy="425" r="8" class="center"/>
+    <path d="M395 425 L545 425" stroke="#c2413a" class="axis" marker-end="url(#arrow)"/>
+    <path d="M395 425 L395 250" stroke="#2f7b54" class="axis" marker-end="url(#arrow)"/>
+    <text x="548" y="417" class="section" fill="#a6332f">+X 向右</text>
+    <text x="405" y="270" class="section" fill="#257047">+Y 向前</text>
+
+    <path d="M335 392 A 72 72 0 0 1 343 346" fill="none" stroke="#7453a6" stroke-width="4" marker-end="url(#arrow)"/>
+    <text x="248" y="373" class="small" fill="#60418f">+yaw 逆时针</text>
+
+    <circle cx="395" cy="316" r="14" class="encoder"/>
+    <circle cx="380" cy="436" r="14" class="encoder"/>
+    <path d="M405 310 L470 290" class="leader"/>
+    <rect x="472" y="259" width="240" height="87" class="boxAmber"/>
+    <text x="487" y="284" class="section">编码器 1 → TIM2</text>
+    <text x="487" y="309" class="mono">测量轴向：X（右为正）</text>
+    <text x="487" y="332" class="mono">安装：(0, +57.31) mm</text>
+
+    <path d="M368 443 L260 486" class="leader"/>
+    <rect x="54" y="470" width="222" height="88" class="boxAmber"/>
+    <text x="69" y="495" class="section">编码器 2 → TIM3</text>
+    <text x="69" y="520" class="mono">测量轴向：Y（前为正）</text>
+    <text x="69" y="543" class="mono">安装：(-14.40, -10.69) mm</text>
+
+    <rect x="62" y="594" width="650" height="106" class="boxBlue"/>
+    <text x="82" y="622" class="section">定时器硬件配置</text>
+    <text x="82" y="650" class="mono">TIM2：PA15 / PB3，CH1、CH2 均 RISING</text>
+    <text x="82" y="677" class="mono">TIM3：PB4 / PB5，CH1 RISING，CH2 FALLING</text>
+
+    <rect x="62" y="716" width="650" height="108" class="boxRed"/>
+    <text x="82" y="744" class="section">必须在车上核验的隐含前提</text>
+    <text x="82" y="772" class="body">代码要求：向右移动时编码器 1 增计数；向前移动时编码器 2 增计数。</text>
+    <text x="82" y="798" class="small">代码没有额外的软件正负号宏；若方向相反，应核对 A/B 接线或定时器极性。</text>
+  </g>
+
+  <g id="panel-b">
+    <rect x="775" y="100" width="790" height="360" class="panel"/>
+    <text x="802" y="139" class="panel-title">B. yaw 来源与时间边界</text>
+
+    <rect x="802" y="164" width="205" height="122" class="boxBlue"/>
+    <text x="820" y="194" class="section">USART2</text>
+    <text x="820" y="222" class="body">PA3 RX · 115200 8N1</text>
+    <text x="820" y="249" class="small">11 字节角度帧</text>
+    <text x="820" y="271" class="mono">0x55 0x53 ... SUM</text>
+
+    <path d="M1007 225 L1050 225" class="flow" marker-end="url(#arrow)"/>
+
+    <rect x="1052" y="164" width="205" height="122" class="box"/>
+    <text x="1070" y="194" class="section">解包 / 换算</text>
+    <text x="1070" y="222" class="mono">raw = b7:b6</text>
+    <text x="1070" y="249" class="mono">yaw = raw × π/32768</text>
+    <text x="1070" y="271" class="small">正值假定为逆时针</text>
+
+    <path d="M1257 225 L1300 225" class="flow" marker-end="url(#arrow)"/>
+
+    <rect x="1302" y="164" width="235" height="122" class="boxBlue"/>
+    <text x="1320" y="194" class="section">全局 yaw</text>
+    <text x="1320" y="222" class="mono">rx_yaw_rad</text>
+    <text x="1320" y="249" class="small">2 ms 位姿更新时读取</text>
+    <text x="1320" y="271" class="small">没有超时或数据新鲜度判断</text>
+
+    <rect x="802" y="312" width="735" height="112" class="boxAmber"/>
+    <text x="822" y="341" class="section">当前有效链路中不包含本地 BMI088</text>
+    <text x="822" y="369" class="body">BMI088 初始化、校准和 Mahony 初始化均被注释；航向完全依赖 USART2 输入。</text>
+    <text x="822" y="396" class="small">若串口停发，rx_yaw_rad 保留最后一次值，位姿仍会继续积分。</text>
+
+    <rect x="802" y="438" width="225" height="1" fill="#f4f7f9"/>
+  </g>
+
+  <g id="panel-c">
+    <rect x="775" y="480" width="790" height="370" class="panel"/>
+    <text x="802" y="519" class="panel-title">C. 编码器到 CAN 的有效计算链</text>
+
+    <rect x="802" y="542" width="335" height="103" class="box"/>
+    <text x="822" y="571" class="section">1. 原始位移增量</text>
+    <text x="822" y="600" class="mono">Δdx = d1[n] - d1[n-1]</text>
+    <text x="822" y="627" class="mono">Δdy = d2[n] - d2[n-1]</text>
+
+    <path d="M1138 594 L1174 594" class="flow" marker-end="url(#arrow)"/>
+
+    <rect x="1176" y="542" width="361" height="103" class="box"/>
+    <text x="1196" y="571" class="section">2. 扣除编码轮旋转附加量</text>
+    <text x="1196" y="600" class="mono">cx = -0.05731 × Δψ</text>
+    <text x="1196" y="627" class="mono">cy = -0.01440 × Δψ</text>
+
+    <path d="M1000 646 L1000 684" class="flow" marker-end="url(#arrow)"/>
+    <path d="M1356 646 L1356 684" class="flow" marker-end="url(#arrow)"/>
+
+    <rect x="802" y="686" width="335" height="127" class="boxBlue"/>
+    <text x="822" y="715" class="section">3. 车体系 → 世界系</text>
+    <text x="822" y="744" class="mono">θm = θ[n-1] + Δψ/2</text>
+    <text x="822" y="772" class="mono">[XW,YW] = R(θm)[dx,dy]</text>
+    <text x="822" y="799" class="small">位置按每个 2 ms 增量累加</text>
+
+    <path d="M1138 749 L1174 749" class="flow" marker-end="url(#arrow)"/>
+
+    <rect x="1176" y="686" width="361" height="127" class="boxBlue"/>
+    <text x="1196" y="715" class="section">4. CAN1 输出</text>
+    <text x="1196" y="744" class="mono">ID=0x200 · DLC=8 · 20 ms</text>
+    <text x="1196" y="772" class="mono">yaw1e4 · Ymm · Xmm · 00 00</text>
+    <text x="1196" y="799" class="small">大端有符号 int16</text>
+  </g>
+
+  <g id="risks">
+    <rect x="35" y="865" width="730" height="100" class="boxRed"/>
+    <text x="55" y="892" class="section">风险 1：安装尺寸注释已过时</text>
+    <text x="55" y="919" class="small">实际计算使用 X 编码轮 Y=+57.31 mm、Y 编码轮 X=-14.40 mm。</text>
+    <text x="55" y="944" class="small">源码旧注释仍为 -37.39 mm / -52.11 mm；应以实测尺寸核验常量。</text>
+
+    <rect x="780" y="865" width="785" height="100" class="boxAmber"/>
+    <text x="800" y="892" class="section">风险 2：两个“功能存在”但当前不可依赖</text>
+    <text x="800" y="919" class="small">CAN 0x201 接收入口被注释；轮速系数 0.0023 与 46 μm/脉冲相差 10 倍。</text>
+    <text x="800" y="944" class="small">位姿计算使用 46 μm/脉冲，不受该系数影响；不能把 wheel_get_speed() 作为真实轮速。</text>
+  </g>
+</svg>

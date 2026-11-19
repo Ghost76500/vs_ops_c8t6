@@ -38,6 +38,7 @@ extern "C" {
 /* USER CODE BEGIN ET */
 extern float rx_yaw_rad;
 extern float rx_yaw_deg;
+extern float rx_yaw_frequency_hz;
 /* USER CODE END ET */
 
 /* Exported constants --------------------------------------------------------*/
