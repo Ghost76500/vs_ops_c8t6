@@ -80,7 +80,7 @@ extern void chassis_pose_reset(void);
 extern void chassis_set_position(float x, float y);
 
 /**
- * @brief  设置当前航向角参考值 (rad)
+ * @brief  通过软件偏置设置当前航向角参考值 (rad)
  * @param  yaw: 目标航向角
  */
 extern void chassis_set_yaw(float yaw);

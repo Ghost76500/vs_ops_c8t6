@@ -5,7 +5,30 @@
 /*-----------------------------------私有变量-----------------------------------*/
 
 static chassis_pose_t chassis_pose;
+static float chassis_yaw_offset = 0.0f;
 
+static float chassis_wrap_yaw(float yaw)
+{
+    const float pi = 3.14159265f;
+    const float two_pi = 2.0f * pi;
+
+    while (yaw > pi)
+    {
+        yaw -= two_pi;
+    }
+
+    while (yaw <= -pi)
+    {
+        yaw += two_pi;
+    }
+
+    return yaw;
+}
+
+static float chassis_get_corrected_yaw(void)
+{
+    return chassis_wrap_yaw(rx_yaw_rad + chassis_yaw_offset);
+}
 
 /*-----------------------------------函数实现-----------------------------------*/
 
@@ -24,6 +47,7 @@ void chassis_solution_init(void)
     chassis_pose.delta_yaw = 0.0f;
     chassis_pose.last_encoder_x = 0.0f;
     chassis_pose.last_encoder_y = 0.0f;
+    chassis_yaw_offset = 0.0f;
     
     // 重置编码器位置
     encoder_reset_position_all();
@@ -48,7 +72,7 @@ void chassis_solution_update(void)
     
     // 1. 获取当前陀螺仪航向角 (弧度)
     //Mahony_GetEulerAngleRad(&euler_rad);
-    chassis_pose.yaw = rx_yaw_rad; // 直接从底盘接口获取航向角，单位为弧度
+    chassis_pose.yaw = chassis_get_corrected_yaw();
     
     // 2. 计算航向角增量
     chassis_pose.delta_yaw = chassis_pose.yaw - chassis_pose.last_yaw;
@@ -139,8 +163,8 @@ void chassis_pose_reset(void)
     chassis_pose.world_y = 0.0f;
     chassis_pose.delta_x_body = 0.0f;
     chassis_pose.delta_y_body = 0.0f;
-    chassis_pose.yaw = rx_yaw_rad;
-    chassis_pose.last_yaw = rx_yaw_rad;
+    chassis_pose.yaw = chassis_get_corrected_yaw();
+    chassis_pose.last_yaw = chassis_pose.yaw;
     chassis_pose.delta_yaw = 0.0f;
     chassis_pose.last_encoder_x = wheel_get_distance(1);
     chassis_pose.last_encoder_y = wheel_get_distance(2);
@@ -160,11 +184,12 @@ void chassis_set_position(float x, float y)
 /**
  * @brief  设置当前航向角参考值
  * @param  yaw: 目标航向角 (rad)
- * @note   该函数已废除
  */
 void chassis_set_yaw(float yaw)
 {
-    //Mahony_SetYawRad(yaw);
+    float target_yaw = chassis_wrap_yaw(yaw);
+
+    chassis_yaw_offset = chassis_wrap_yaw(target_yaw - rx_yaw_rad);
     chassis_sync_reference();
 }
 
@@ -173,14 +198,8 @@ void chassis_set_yaw(float yaw)
  */
 void chassis_sync_reference(void)
 {
-    //EulerAngleRad_t euler_rad;
-
-    //Mahony_GetEulerAngleRad(&euler_rad);
-
-    //chassis_pose.yaw = euler_rad.yaw;
-    //chassis_pose.last_yaw = euler_rad.yaw;
-    chassis_pose.yaw = rx_yaw_rad;
-    chassis_pose.last_yaw = rx_yaw_rad;
+    chassis_pose.yaw = chassis_get_corrected_yaw();
+    chassis_pose.last_yaw = chassis_pose.yaw;
     chassis_pose.delta_yaw = 0.0f;
     chassis_pose.delta_x_body = 0.0f;
     chassis_pose.delta_y_body = 0.0f;
@@ -209,7 +228,7 @@ float chassis_get_world_y(void)
  */
 float chassis_get_yaw(void)
 {
-    return rx_yaw_rad;
+    return chassis_get_corrected_yaw();
 }
 
 /**
