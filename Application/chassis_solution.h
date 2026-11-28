@@ -16,10 +16,10 @@
 // 距离Y轴 -52.11mm, 距离X轴 +12.275mm
 #define ENCODER_Y_POS_X  0.0f    // Y轴编码轮的X坐标 (m)
 
-#define ENCODER_Y_POS_Y  -0.03672f   // Y轴编码轮的Y坐标 (m)
+#define ENCODER_Y_POS_Y  -0.03641f   // Y轴编码轮的Y坐标 (m)
 
-#define CHASSIS_POS_X  0.0035f    // 车体中心相对里程计中心的X坐标 (m)
-#define CHASSIS_POS_Y  -0.01122f    // 车体中心相对里程计中心的Y坐标 (m)
+#define CHASSIS_POS_X  0.0f    // 车体中心相对里程计中心的X坐标 (m)
+#define CHASSIS_POS_Y  0.0f    // 车体中心相对里程计中心的Y坐标 (m)
 
 
 /*-----------------------------------数据结构定义-----------------------------------*/

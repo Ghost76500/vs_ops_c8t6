@@ -86,12 +86,9 @@ void can_receive_set_odom(uint8_t *data)
     float yaw = (float)yaw_position   * 0.001f;
 
     chassis_set_position(x, y);
-    if (yaw > 5 || yaw < -5) {
-        return;
-    }   
 
-    // 当主控发出0指令时，说明不用设置航向角，保持原来的航向角
-    if (yaw != 0) {
+    // 当主控的指令在设置范围外时，说明不用设置航向角，保持原来的航向角
+    if (yaw >= -3.15f && yaw <= 3.15f) {
         chassis_set_yaw(yaw);
     }
 }
