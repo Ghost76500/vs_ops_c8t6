@@ -11,9 +11,9 @@
 // 循环缓冲区
 uint8_t buffer[BUFFER_SIZE];
 // 循环缓冲区读索引
-uint8_t readIndex = 0;
+volatile uint8_t readIndex = 0;
 // 循环缓冲区写索引
-uint8_t writeIndex = 0;
+volatile uint8_t writeIndex = 0;
 
 /**
 * @brief 增加读索引

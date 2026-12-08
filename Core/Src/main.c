@@ -224,6 +224,9 @@ int main(void)
         rx_yaw_deg = (float)yaw_raw * 180.0f / 32768.0f;
         rx_yaw_rad = rx_yaw_deg * 0.0174532925f;
         yaw_receive_frequency_update();
+
+        encoder_update_all();
+        chassis_solution_update();
       }
     }
 
@@ -232,7 +235,6 @@ int main(void)
       uart_send_data(&huart1);
 		}
 
-    chassis_solution_periodic_update(); // 2ms更新底盘位姿解算
     ops_command_process();
     ops_send_data_t(); // 20ms发送一次数据，yaw, distance_x, distance_y
     Key_Handle_Loop();

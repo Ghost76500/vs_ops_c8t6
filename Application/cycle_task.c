@@ -133,9 +133,7 @@ void cycle_task_2ms(void)
     }
 
     /*---------在这里添加2ms周期任务的代码---------*/
-    //BMI088_Data_Update();
-    encoder_update_all();
-    chassis_solution_update_flag = 1;
+    // 编码器采样与底盘解算已移至陀螺仪数据接收后同步执行
     
     
 }
